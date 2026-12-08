@@ -156,7 +156,7 @@ export default function MyParcelsPage() {
           )}
         </div>
       ) : (
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredParcels.map((parcel) => (
             <ParcelCard
               key={parcel._id}
