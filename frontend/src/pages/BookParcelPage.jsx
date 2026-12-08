@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   MapPin,
   Scale,
@@ -15,7 +15,8 @@ import FormInput from '../components/FormInput';
 import LoadingSpinner from '../components/LoadingSpinner';
 
 export default function BookParcelPage() {
-  const { token } = useAuth();
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
 
   const [hubs, setHubs] = useState([]);
   const [hubsLoading, setHubsLoading] = useState(true);
@@ -62,17 +63,13 @@ export default function BookParcelPage() {
     };
   }, []);
 
-  const estimatedCharge = useMemo(() => {
-    const parsed = Number(weightKg);
-    if (!Number.isFinite(parsed) || parsed < 0.1 || parsed > 30) {
-      return null;
-    }
-    let charge = 50 + 20 * parsed;
-    if (serviceType === 'express') {
-      charge *= 1.5;
-    }
-    return Math.round(charge);
-  }, [weightKg, serviceType]);
+  const parsedWeight = Number(weightKg);
+  const estimatedCharge =
+    Number.isFinite(parsedWeight) && parsedWeight >= 0.1 && parsedWeight <= 30
+      ? Math.round(
+          (50 + 20 * parsedWeight) * (serviceType === 'express' ? 1.5 : 1)
+        )
+      : null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -95,6 +92,11 @@ export default function BookParcelPage() {
       setWeightKg('1.5');
       setServiceType('standard');
     } catch (err) {
+      if (err.status === 401) {
+        logout();
+        navigate('/', { replace: true });
+        return;
+      }
       setSubmitError(err.message || 'Unable to book parcel');
     } finally {
       setSubmitting(false);
@@ -157,7 +159,7 @@ export default function BookParcelPage() {
                   • Final Charge: ₹{bookedParcel.charge}
                 </p>
                 <Link
-                  to="/parcels"
+                  to="/my-parcels"
                   className="w-fit text-xs font-semibold text-[#E6A23C] underline underline-offset-4 hover:text-[#D4912F]"
                 >
                   View in My Parcels →

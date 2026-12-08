@@ -9,11 +9,19 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "enhanced-resolve": "^5.27.2",
+    "lucide-react": "^1.89.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.3.5",
     "vite": "^6.2.0"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true
   }
 }

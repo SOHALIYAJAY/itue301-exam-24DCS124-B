@@ -1,11 +1,14 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import NavBar from './components/NavBar';
 import ProtectedRoute from './components/ProtectedRoute';
+import LoadingSpinner from './components/LoadingSpinner';
 import LoginPage from './pages/LoginPage';
 import BookParcelPage from './pages/BookParcelPage';
 import MyParcelsPage from './pages/MyParcelsPage';
-import AgentPanel from './pages/AgentPanel';
+
+const AgentPanel = lazy(() => import('./pages/AgentPanel'));
 
 function AppShell({ children }) {
   return (
@@ -25,7 +28,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<LoginPage />} />
 
           <Route
             path="/book"
@@ -39,7 +42,7 @@ export default function App() {
           />
 
           <Route
-            path="/parcels"
+            path="/my-parcels"
             element={
               <ProtectedRoute>
                 <AppShell>
@@ -52,15 +55,19 @@ export default function App() {
           <Route
             path="/agent"
             element={
-              <ProtectedRoute allowedRoles={['agent', 'admin']}>
+              <ProtectedRoute allowedRoles={['agent']}>
                 <AppShell>
-                  <AgentPanel />
+                  <Suspense
+                    fallback={<LoadingSpinner label="Loading agent tools..." />}
+                  >
+                    <AgentPanel />
+                  </Suspense>
                 </AppShell>
               </ProtectedRoute>
             }
           />
 
-          <Route path="*" element={<Navigate to="/parcels" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

@@ -1,4 +1,7 @@
-const API_BASE = `${import.meta.env.VITE_API_URL || ''}/api/v1`;
+const RAW_API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const API_BASE = RAW_API_URL.endsWith('/api/v1')
+  ? RAW_API_URL
+  : `${RAW_API_URL}/api/v1`;
 
 async function request(path, { method = 'GET', body, token } = {}) {
   const headers = {

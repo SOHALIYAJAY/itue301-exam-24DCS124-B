@@ -1,65 +1,86 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { PackageOpen, AlertCircle, Plus, XCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { PackageOpen, AlertCircle, Plus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { parcelApi } from '../services/api';
 import ParcelCard from '../components/ParcelCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 
 const STATUS_OPTIONS = [
-  { value: 'all', label: 'All Statuses' },
-  { value: 'booked', label: 'Booked' },
-  { value: 'in-transit', label: 'In Transit' },
-  { value: 'out-for-delivery', label: 'Out for Delivery' },
-  { value: 'delivered', label: 'Delivered' },
-  { value: 'cancelled', label: 'Cancelled' },
+  { value: 'All', label: 'All' },
+  { value: 'booked', label: 'booked' },
+  { value: 'in-transit', label: 'in-transit' },
+  { value: 'out-for-delivery', label: 'out-for-delivery' },
+  { value: 'delivered', label: 'delivered' },
+  { value: 'cancelled', label: 'cancelled' },
 ];
 
 export default function MyParcelsPage() {
-  const { token } = useAuth();
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
 
   const [parcels, setParcels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [cancellingId, setCancellingId] = useState('');
-
-  const loadParcels = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await parcelApi.getMyParcels(token);
-      setParcels(data.parcels || []);
-    } catch (err) {
-      setError(err.message || 'Failed to load parcels');
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
+  const [statusFilter, setStatusFilter] = useState('All');
 
   useEffect(() => {
-    loadParcels();
-  }, [loadParcels]);
+    let active = true;
 
-  const handleCancel = async (parcelId) => {
-    setCancellingId(parcelId);
+    const fetchParcels = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const data = await parcelApi.getMyParcels(token);
+        if (active) {
+          setParcels(data.parcels || []);
+        }
+      } catch (err) {
+        if (!active) return;
+        if (err.status === 401) {
+          logout();
+          navigate('/', { replace: true });
+          return;
+        }
+        setError('Unable to load your parcels. Please try again.');
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchParcels();
+
+    return () => {
+      active = false;
+    };
+  }, [token, logout, navigate]);
+
+  const handleCancel = async (trackingId) => {
+    const target = parcels.find((p) => p.trackingId === trackingId);
+    if (!target) return;
+
     setError('');
     try {
-      const data = await parcelApi.cancel(parcelId, token);
+      const data = await parcelApi.cancel(target._id, token);
       setParcels((prev) =>
-        prev.map((p) => (p._id === parcelId ? data.parcel : p))
+        prev.map((p) => (p._id === target._id ? data.parcel : p))
       );
     } catch (err) {
-      setError(err.message || 'Unable to cancel parcel');
-    } finally {
-      setCancellingId('');
+      if (err.status === 401) {
+        logout();
+        navigate('/', { replace: true });
+        return;
+      }
+      setError(err.message || 'Unable to cancel parcel.');
     }
   };
 
-  const filteredParcels = useMemo(() => {
-    if (statusFilter === 'all') return parcels;
-    return parcels.filter((p) => p.status === statusFilter);
-  }, [parcels, statusFilter]);
+  const filteredParcels =
+    statusFilter === 'All'
+      ? parcels
+      : parcels.filter((p) => p.status === statusFilter);
 
   return (
     <div className="space-y-6">
@@ -121,11 +142,11 @@ export default function MyParcelsPage() {
             No parcels found
           </h3>
           <p className="mt-1 max-w-sm text-sm text-[#A5A9AC]">
-            {statusFilter === 'all'
+            {statusFilter === 'All'
               ? 'You have not booked any shipments yet.'
               : `No shipments currently match the "${statusFilter}" status.`}
           </p>
-          {statusFilter === 'all' && (
+          {statusFilter === 'All' && (
             <Link
               to="/book"
               className="mt-5 rounded-lg bg-[#E6A23C] px-4 py-2 text-sm font-semibold text-[#111315] hover:bg-[#D4912F]"
@@ -139,22 +160,13 @@ export default function MyParcelsPage() {
           {filteredParcels.map((parcel) => (
             <ParcelCard
               key={parcel._id}
-              parcel={parcel}
-              footerAction={
-                parcel.status === 'booked' ? (
-                  <button
-                    type="button"
-                    disabled={cancellingId === parcel._id}
-                    onClick={() => handleCancel(parcel._id)}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#E05B5B]/40 bg-[#E05B5B]/10 px-3 py-2 text-xs font-semibold text-[#E05B5B] transition-colors hover:bg-[#E05B5B]/20 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <XCircle className="h-3.5 w-3.5" />
-                    {cancellingId === parcel._id
-                      ? 'Cancelling...'
-                      : 'Cancel Booking'}
-                  </button>
-                ) : null
-              }
+              trackingId={parcel.trackingId}
+              destinationCity={parcel.destinationCity}
+              weightKg={parcel.weightKg}
+              serviceType={parcel.serviceType}
+              status={parcel.status}
+              charge={parcel.charge}
+              onCancel={handleCancel}
             />
           ))}
         </div>

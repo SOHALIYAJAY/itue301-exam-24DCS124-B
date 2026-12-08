@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import FormInput from '../components/FormInput';
 
 export default function LoginPage() {
-  const { isAuthenticated, user, login, register } = useAuth();
+  const { isAuthenticated, role, login, register } = useAuth();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState('login');
@@ -19,7 +19,7 @@ export default function LoginPage() {
   if (isAuthenticated) {
     return (
       <Navigate
-        to={user?.role === 'agent' || user?.role === 'admin' ? '/agent' : '/parcels'}
+        to={role === 'agent' ? '/agent' : '/my-parcels'}
         replace
       />
     );
@@ -37,9 +37,7 @@ export default function LoginPage() {
           : await register({ name, email, phone, password });
 
       navigate(
-        loggedInUser.role === 'agent' || loggedInUser.role === 'admin'
-          ? '/agent'
-          : '/parcels'
+        loggedInUser.role === 'agent' ? '/agent' : '/my-parcels'
       );
     } catch (err) {
       setError(err.message || 'Authentication failed');
