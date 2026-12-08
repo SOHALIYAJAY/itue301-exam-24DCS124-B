@@ -1,0 +1,16 @@
+{
+  "name": "swiftparcel-backend",
+  "version": "1.0.0",
+  "description": "SwiftParcel backend API (Express + MongoDB/Mongoose)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed:hubs": "node src/scripts/seedHubs.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongoose": "^8.9.5"
+  }
+}
